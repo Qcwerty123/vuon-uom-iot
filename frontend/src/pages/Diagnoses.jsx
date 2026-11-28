@@ -240,7 +240,6 @@ function DiagnosisView({ id, status, canReview, onReviewed }) {
                   })}
                 </ul>
               )}
-              <div className="muted small">Mô hình: {d.modelVersion || '—'} · Nguồn ảnh: {{ command: 'lệnh từ web', test: 'tải lên để thử (không cảnh báo)' }[d.trigger] || 'lịch'}</div>
             </>
           ) : <div className="muted">Chưa có kết quả phân tích.</div>}
 

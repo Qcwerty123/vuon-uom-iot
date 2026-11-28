@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo luồng cài WiFi động — Node 1 (vườn ươm)</title>
+<style>
+:root{--bg:#f3f5f8;--ink:#1c2430;--mute:#667085;--line:#dfe3ea;--card:#fff;--acc:#0b6bcb;--acc2:#e8f1fb;--warn:#fff4d6;--warnb:#e5b93c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.notice{background:var(--warn);border-bottom:1px solid var(--warnb);padding:10px 0;font-weight:600}
+.notice .wrap{display:flex;gap:10px;align-items:center}
+.notice b{background:var(--warnb);color:#3a2a00;border-radius:4px;padding:1px 8px;font-size:12px;letter-spacing:.04em}
+h1{font-size:24px;margin:22px 0 4px}
+.lead{color:var(--mute);margin:0 0 16px;max-width:860px}
+nav.tl{position:sticky;top:0;z-index:20;background:rgba(243,245,248,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.tl ol{list-style:none;margin:0;padding:10px 0;display:flex;gap:6px;overflow-x:auto}
+nav.tl li{flex:1 0 auto}
+nav.tl a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--mute);padding:6px 12px 6px 6px;border-radius:999px;border:1px solid transparent;white-space:nowrap;font-size:13px}
+nav.tl a i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid var(--line);font-weight:700;color:var(--ink);font-size:12px}
+nav.tl a:hover{background:#fff}
+nav.tl a.on{background:var(--acc2);border-color:#b7d3f2;color:var(--ink)}
+nav.tl a.on i{background:var(--acc);border-color:var(--acc);color:#fff}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:22px 0;padding:22px 24px 26px}
+.step>header{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}
+.badge{flex:none;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
+.step h2{margin:0 0 2px;font-size:19px}
+.step header p{margin:0;color:var(--mute);max-width:880px}
+.body{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.cap{font-size:12.5px;color:var(--mute);margin-top:8px;max-width:360px}
+.sub{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+.note{font-size:13px;color:var(--mute);background:#f7f8fa;border-left:3px solid var(--line);padding:8px 12px;border-radius:0 8px 8px 0;max-width:560px}
+.note b{color:var(--ink)}
+
+/* ---------- khung điện thoại ---------- */
+.phone{width:360px;height:640px;border-radius:38px;border:8px solid #15171b;background:#fff;position:relative;overflow:hidden;box-shadow:0 10px 28px rgba(16,24,40,.22)}
+.phone .sb{height:26px;background:#f1f3f4;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:12px;font-weight:600;color:#202124}
+.phone .ub{height:46px;background:#f1f3f4;border-bottom:1px solid #dadce0;display:flex;align-items:center;gap:8px;padding:0 10px}
+.phone .ub .u{flex:1;background:#fff;border-radius:18px;padding:5px 12px;font-size:13px;color:#202124;border:1px solid #e0e3e7;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.phone .ub .u small{color:#5f6368}
+.phone .ub .t{font-size:11px;color:#5f6368;max-width:62px;overflow:hidden;white-space:nowrap}
+.phone iframe{display:block;border:0;width:100%;height:calc(100% - 72px);background:#fff;pointer-events:none}
+.phone .os{height:calc(100% - 26px);background:#fafafa;font-family:system-ui,Roboto,sans-serif;position:relative;overflow:hidden}
+.os h3{margin:0;padding:18px 18px 10px;font-size:22px;font-weight:500}
+.os .sw{display:flex;justify-content:space-between;align-items:center;margin:0 14px 8px;padding:12px 14px;background:#fff;border-radius:14px;font-size:15px}
+.os .sw u{width:40px;height:22px;border-radius:11px;background:#0b6bcb;position:relative;text-decoration:none}
+.os .sw u:after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.os .grp{margin:14px 18px 6px;font-size:12px;color:#5f6368;font-weight:600}
+.os .net{display:flex;align-items:center;gap:12px;margin:0 14px 4px;padding:11px 14px;background:#fff;border-radius:12px}
+.os .net.me{outline:2px solid #0b6bcb;background:#eaf2fd}
+.os .net .ic{width:22px;height:22px;border-radius:50% 50% 50% 50%/70% 70% 30% 30%;background:linear-gradient(#5f6368,#9aa0a6);flex:none}
+.os .net b{font-weight:500;display:block;font-size:15px}
+.os .net span{font-size:12px;color:#5f6368}
+.os .dim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.os .dlg{position:absolute;left:18px;right:18px;top:120px;background:#fff;border-radius:24px;padding:22px 20px 14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.os .dlg h4{margin:0 0 14px;font-size:20px;font-weight:500}
+.os .dlg .f{border:1px solid #747775;border-radius:6px;padding:10px 12px;font-size:16px;margin-bottom:10px;position:relative}
+.os .dlg .f small{position:absolute;top:-8px;left:8px;background:#fff;padding:0 4px;font-size:11px;color:#0b6bcb}
+.os .dlg .ck{font-size:14px;color:#3c4043;margin-bottom:14px}
+.os .dlg .bt{display:flex;justify-content:flex-end;gap:18px;font-size:14px;font-weight:600;color:#0b6bcb}
+
+/* ---------- OLED ---------- */
+.oledbox{background:#1a1c1f;border-radius:14px;padding:16px;width:fit-content;box-shadow:inset 0 0 0 2px #2b2e33}
+.oledbox .scr{position:relative;width:512px;height:256px;max-width:100%;background:#000;border:3px solid #0a0a0a;border-radius:4px;overflow:hidden}
+.oledbox canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.oledbox .scr:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.14) 1px,transparent 1px) 0 0/100% 4px,linear-gradient(90deg,rgba(0,0,0,.14) 1px,transparent 1px) 0 0/4px 100%}
+.oledbox .lb{color:#9aa4b2;font-size:11.5px;margin-top:8px;display:flex;justify-content:space-between;gap:12px}
+table.rows{border-collapse:collapse;font:12px/1.4 ui-monospace,Consolas,Menlo,monospace;margin-top:8px;color:#344054}
+table.rows td,table.rows th{padding:1px 10px 1px 0;text-align:left;font-weight:400;white-space:pre}
+table.rows th{color:var(--mute);font-family:system-ui,sans-serif;font-size:11px;font-weight:600}
+
+/* ---------- Serial ---------- */
+.term{background:#0d1117;border-radius:12px;overflow:hidden;width:760px;max-width:100%;box-shadow:0 4px 16px rgba(16,24,40,.18)}
+.term .tb{background:#1b222c;color:#8b98a9;font-size:12px;padding:7px 14px;display:flex;gap:6px;align-items:center}
+.term .tb i{width:10px;height:10px;border-radius:50%;background:#ff5f57;display:inline-block}
+.term .tb i:nth-child(2){background:#febc2e}.term .tb i:nth-child(3){background:#28c840}
+.term .tb span{margin-left:8px}
+.term pre{margin:0;padding:12px 14px;font:12.5px/1.6 ui-monospace,Consolas,"DejaVu Sans Mono",Menlo,monospace;color:#d0d7e2;overflow-x:auto}
+.term .ln{display:flex;justify-content:space-between;gap:24px}.term .ln .t{white-space:pre-wrap;word-break:break-word;min-width:0}
+.term .ln .s{color:#4d5a6b;font-size:11px;user-select:none;flex:none}
+.term .ln.cmt .t{color:#6b7a8d}
+.term .ln.cmt .s{display:none}
+.t-portal{color:#f2c14e}.t-net{color:#6cd2f0}.t-id{color:#c4a0ff}.t-err{color:#ff7b72}.t-ok{color:#7ee787}.t-help{color:#9fb1c7}
+
+footer.f{margin:28px 0 48px;color:var(--mute);font-size:13.5px}
+footer.f h3{margin:0 0 6px;color:var(--ink);font-size:16px}
+footer.f li{margin:3px 0}
+code{font:12.5px ui-monospace,Consolas,Menlo,monospace;background:#eef1f5;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+
+<div class="notice"><div class="wrap"><b>LƯU Ý</b> Mô phỏng dựng từ code, chưa phải ảnh chụp thiết bị thật</div></div>
+
+<div class="wrap">
+  <h1>Luồng “cài WiFi cho Node 1” — dynamic WiFi (captive portal)</h1>
+  <p class="lead">ESP32 tự phát WiFi riêng, điện thoại nối vào và nhập tên/mật khẩu WiFi nhà. Mỗi bước dưới đây có khung điện thoại, màn OLED SH1106 128×64 (phóng ×4) hoặc log Serial dựng theo
+    <code>portal.cpp</code>, <code>ui.cpp</code>, <code>net.cpp</code>, <code>node1-controller.ino</code> (nhánh <code>dynamic-wifi</code>, firmware 1.2.0). Số cuối dòng log (ví dụ <code>net.cpp:42</code>) là dòng code in ra chuỗi đó.</p>
+</div>
+
+<nav class="tl"><div class="wrap"><ol id="tl"></ol></div></nav>
+
+<main class="wrap" id="main"></main>
+
+<div class="wrap">
+<footer class="f">
+  <h3>Những chỗ suy đoán / giá trị minh họa</h3>
+  <ul>
+    <li>Danh sách mạng (<code>HotspotMayChu</code> −45 dBm, <code>WiFiNha</code> −70 dBm, <code>TP-Link_A1B2</code> −82 dBm) là mạng giả; thiết bị thật liệt kê theo kết quả <code>WiFi.scanNetworks</code>.</li>
+    <li>Khung điện thoại, danh sách WiFi/hộp nhập mật khẩu ở bước 2 và popup gợi ý của <code>&lt;datalist&gt;</code> ở bước 3 là giao diện hệ điều hành/trình duyệt vẽ lại cho dễ hình dung, không nằm trong code thiết bị.</li>
+    <li>Mã thiết bị <code>ctl-0001</code>, broker <code>192.168.137.1</code>, cổng <code>1883</code>, vườn <code>g01</code> lấy từ <code>secrets.example.h</code> (file <code>secrets.h</code> thật không có trong repo).</li>
+    <li>IP <code>192.168.137.52</code>, RSSI −45, số bản ghi trong bộ đệm (<code>dem</code>) và chế độ <code>AUTO</code> trên OLED là ví dụ.</li>
+    <li>Các dòng mờ trong log (<code>⋯</code>) là chỗ lược bớt (dòng <code>configPrint</code>, <code>[sensor]…</code>, log định kỳ 10 s) hoặc chú thích, không phải log thật.</li>
+  </ul>
+</footer>
+</div>
+
+<script>
+/* =====================================================================
+   Dữ liệu danh tính dùng chung (secrets.example.h)
+   ===================================================================== */
+const IDENT = {code:"ctl-0001", garden:"g01", mqttHost:"192.168.137.1", mqttPort:1883, fw:"1.2.0", hw:"node1-r1"};
+const AP_PASS = "vuonuom1";                       // portal.cpp:9 PORTAL_AP_PASS
+const AP_NAME = "VuonUom-" + IDENT.code;          // portal.cpp:124
+const NETS = [["HotspotMayChu",-45],["WiFiNha",-70],["TP-Link_A1B2",-82]];   // mạng giả
+const TYPED_SSID = "HotspotMayChu", IP_STA = "192.168.137.52", RSSI = -45;
+
+/* =====================================================================
+   Trang portal — chép từ portal.cpp (PAGE_HEAD, sendForm, handleSave)
+   ===================================================================== */
+function esc(s){ let o=""; for(const c of s){ if(c==="&")o+="&amp;"; else if(c==="<")o+="&lt;"; else if(c===">")o+="&gt;"; else if(c==='"')o+="&quot;"; else o+=c; } return o; }
+
+const PAGE_HEAD =
+  "<!doctype html><html><head><meta charset=utf-8>" +
+  "<meta name=viewport content='width=device-width,initial-scale=1'><title>Cai WiFi</title>" +
+  "<style>body{font-family:sans-serif;max-width:420px;margin:1.5em auto;padding:0 1em}" +
+  "label{display:block;margin-top:1em;font-weight:600}" +
+  "input{width:100%;padding:.6em;font-size:1em;box-sizing:border-box}" +
+  "button{margin-top:1.5em;width:100%;padding:.8em;font-size:1em}" +
+  ".err{color:#b00020}.ok{color:#1b7f3b}</style></head><body>";
+
+function sendForm(note, isError){
+  let h = PAGE_HEAD;
+  h += "<h2>C&agrave;i WiFi cho ";
+  h += esc(IDENT.code);
+  h += "</h2>";
+  if (note.length) {
+    h += isError ? "<p class=err>" : "<p class=ok>";
+    h += esc(note);
+    h += "</p>";
+  }
+  h += "<form method=post action=/save>" +
+       "<label>T&ecirc;n WiFi (2,4 GHz)</label>" +
+       "<input name=ssid list=nets maxlength=32 required autocomplete=off autocapitalize=off>" +
+       "<datalist id=nets>";
+  for (const [s, rssi] of NETS) h += '<option value="' + esc(s) + '">' + String(rssi) + " dBm</option>";
+  h += "</datalist>" +
+       "<label>M&#7853;t kh&#7849;u</label><input name=pass type=password maxlength=64 autocomplete=off>" +
+       "<label>&#272;&#7883;a ch&#7881; MQTT broker</label><input name=host maxlength=39 value=\"";
+  h += esc(IDENT.mqttHost);
+  h += "\"><button type=submit>L&#432;u v&agrave; k&#7871;t n&#7889;i</button></form>" +
+       "<p><a href=/rescan>Qu&eacute;t l&#7841;i WiFi xung quanh</a></p></body></html>";
+  return h;
+}
+
+function savedPage(ssid){
+  let h = PAGE_HEAD;
+  h += "<h2 class=ok>&#272;&atilde; l&#432;u</h2><p>Thi&#7871;t b&#7883; &#273;ang kh&#7903;i &#273;&#7897;ng l&#7841;i v&agrave; k&#7871;t n&#7889;i WiFi <b>";
+  h += esc(ssid);
+  h += "</b>. B&#7841;n c&oacute; th&#7875; &#273;&oacute;ng trang n&agrave;y.</p></body></html>";
+  return h;
+}
+
+/* Thông báo lỗi — chép từ handleSave() */
+const ERR = {
+  ssid: "Tên WiFi phải từ 1 đến 32 ký tự.",
+  pass: "Mật khẩu WiFi phải từ 8 đến 64 ký tự.",
+  host: "Địa chỉ MQTT không hợp lệ.",
+  nvs:  "Không ghi được vào bộ nhớ thiết bị."
+};
+
+/* Chỉ để minh họa (không phải code thiết bị): điền sẵn ô nhập, vẽ popup gợi ý của datalist */
+function simFill(html, ssid, pass){
+  return html.replace("name=ssid ", 'name=ssid value="' + esc(ssid) + '" ')
+             .replace("name=pass type=password ", 'name=pass type=password value="' + esc(pass) + '" ');
+}
+function simPopup(html){
+  const css = ".simpop{position:relative;height:0;z-index:5}.simpop>div{position:absolute;left:0;right:0;top:2px;background:#fff;border:1px solid #c4c7c5;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.28);overflow:hidden}" +
+              ".simpop p{margin:0;padding:8px 10px;border-bottom:1px solid #eee;font-size:15px}.simpop p:last-child{border:0}.simpop p span{display:block;font-size:12px;color:#5f6368}";
+  const rows = NETS.map(([s,r]) => "<p>" + esc(s) + "<span>" + r + " dBm</span></p>").join("");
+  return html.replace("</style>", css + "</style>")
+             .replace("<datalist id=nets>", '<div class=simpop><div>' + rows + "</div></div><datalist id=nets>");
+}
+
+/* =====================================================================
+   Thành phần giao diện
+   ===================================================================== */
+function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+
+function phoneWeb(html, url, title){
+  const p = el("div","phone");
+  p.append(el("div","sb","<span>9:41</span><span>87%</span>"));
+  p.append(el("div","ub",'<span class="u"><small>http://</small>'+esc(url)+'</span><span class="t">'+esc(title)+'</span>'));
+  const f = document.createElement("iframe");
+  f.setAttribute("sandbox","");
+  f.title = title;
+  f.srcdoc = html;
+  p.append(f);
+  return p;
+}
+function phoneBox(node, caption){
+  const w = el("div","");
+  w.append(node);
+  if(caption) w.append(el("div","cap",caption));
+  return w;
+}
+
+/* OLED: lưới 21 cột × 6 dòng, ô 6×4=24 px; baseline dòng n = 9 + n*11 (ui.cpp line()) */
+const FONT = '32px ui-monospace,Consolas,"DejaVu Sans Mono",Menlo,"Courier New",monospace';
+function oledBox(rows, caption, opts={}){
+  const hline = opts.hline !== false;
+  const box = el("div","");
+  const ob = el("div","oledbox");
+  const scr = el("div","scr");
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#000"; g.fillRect(0,0,512,256);
+  g.fillStyle = "#cfe9ff"; g.shadowColor = "rgba(120,190,255,.7)"; g.shadowBlur = 5;
+  g.font = FONT; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  rows.forEach((t,n) => {
+    if(!t) return;
+    [...t.slice(0,21)].forEach((ch,i) => { if(ch!==" ") g.fillText(ch, i*24+12, (9+n*11)*4); });
+  });
+  if(hline) g.fillRect(0, 11*4, 512, 4);          // drawHLine(0,11,128)
+  scr.append(c); ob.append(scr);
+  ob.append(el("div","lb","<span>OLED SH1106 · 128×64 · ×4</span><span>u8g2 6x10 · 21 cột × 6 dòng</span>"));
+  box.append(ob);
+  let tb = "<tr><th>dòng</th><th>y</th><th>nội dung</th></tr>";
+  rows.forEach((t,n) => { if(t) tb += "<tr><td>line("+n+")</td><td>"+(9+n*11)+"</td><td>"+esc(t)+"</td></tr>"; });
+  box.append(el("table","rows",tb));
+  if(caption) box.append(el("div","cap",caption));
+  return box;
+}
+
+/* Serial: mỗi dòng = chuỗi, hoặc {t, s:nguồn}, hoặc {c:"chú thích mờ"} */
+function termBox(lines, title){
+  const t = el("div","term");
+  t.append(el("div","tb","<i></i><i></i><i></i><span>"+esc(title||"Serial Monitor · 115200 · New Line")+"</span>"));
+  const pre = document.createElement("pre");
+  for(const L of lines){
+    const row = el("div","ln");
+    const a = el("span","t"), b = el("span","s");
+    if(typeof L==="string"){ a.textContent=L; }
+    else if(L.c!==undefined){ row.className="ln cmt"; a.textContent="⋯ "+L.c; }
+    else { a.textContent=L.t; b.textContent=L.s||""; }
+    const txt = a.textContent;
+    if(row.className==="ln"){
+      if(/^\[portal\]/.test(txt)) a.className="t t-portal";
+      else if(/^\[net\] (MQTT that bai|WiFi chua duoc)/.test(txt)) a.className="t t-err";
+      else if(/^\[net\] (WiFi OK|MQTT OK)/.test(txt)) a.className="t t-ok";
+      else if(/^\[net\]/.test(txt)) a.className="t t-net";
+      else if(/^\[id\]/.test(txt)) a.className="t t-id";
+      else if(/^(Lenh Serial|Danh tinh|Cai WiFi)/.test(txt)) a.className="t t-help";
+    }
+    row.append(a,b); pre.append(row);
+  }
+  t.append(pre);
+  return t;
+}
+
+/* =====================================================================
+   Chuỗi Serial dùng lại (chép từ Serial.printf/println trong code)
+   ===================================================================== */
+const BANNER = [
+  "",
+  {t:"== Node 1 dieu khien · fw "+IDENT.fw+" · hw "+IDENT.hw+" ==", s:"node1-controller.ino:265"},
+  {t:"[id] code="+IDENT.code+" garden="+IDENT.garden+" host="+IDENT.mqttHost+":"+IDENT.mqttPort+" (secrets.h)", s:"identity.cpp:75"},
+  {c:"4 dòng configPrint (config_version=…, temp_high=…, soil_cal …, lamp …) — lược bớt"},
+];
+const HELP = [
+  {t:"Lenh Serial: s = cam bien | d = den/relay | c = cau hinh | n = mang | h = tro giup | factory = xoa cau hinh", s:".ino:212"},
+  {t:"Danh tinh: id | set <code|secret|garden|host|port|ssid|pass> <gia tri> | save | clear", s:".ino:213"},
+  {t:"Cai WiFi bang dien thoai: portal (tu bat khi chua co WiFi hoac khong noi duoc)", s:".ino:214"},
+];
+const PORTAL_ON = {t:"[portal] WiFi '"+AP_NAME+"' mat khau '"+AP_PASS+"' -> mo http://192.168.4.1", s:"portal.cpp:145"};
+const NET_WIFI = (ssid) => ({t:"[net] ket noi WiFi '"+ssid+"'...", s:"net.cpp:42"});
+const NET_MQTT = {t:"[net] ket noi MQTT "+IDENT.mqttHost+":"+IDENT.mqttPort+"...", s:"net.cpp:51"};
+
+/* Bố cục OLED (ui.cpp) */
+const OLED_PORTAL = [
+  "CAI WIFI - dung dt",           // ui.cpp:208
+  "Noi WiFi:",                    // 210
+  AP_NAME,                        // 211-212 portalApName()
+  "MK: " + AP_PASS,               // 213-214 portalApPass()
+  "Mo 192.168.4.1",               // 215
+];
+const OLED_SPLASH = [null,"Vuon uom - Node 1",null,"fw "+IDENT.fw];  // uiBegin() ui.cpp:231-232
+const OLED_NET_OK = [
+  "[3/3] AUTO ",                  // drawHeader(): "[%u/3] %s %s" với mqttUp() → ""
+  "WiFi OK "+RSSI+"dBm",          // drawNetwork()
+  "MQTT OK  dem 0",
+  "IP "+IP_STA,
+  IDENT.code+" v"+IDENT.fw,
+];
+const OLED_NET_WAIT = [
+  "[3/3] AUTO (mat mang)",
+  "WiFi: dang ket noi",
+  "MQTT --  dem 0",
+  "IP -",
+  IDENT.code+" v"+IDENT.fw,
+];
+const OLED_NET_MQTT_FAIL = [
+  "[3/3] AUTO (mat mang)",
+  "WiFi OK "+RSSI+"dBm",
+  "MQTT --  dem 7",
+  "IP "+IP_STA,
+  IDENT.code+" v"+IDENT.fw,
+];
+
+/* =====================================================================
+   Các bước
+   ===================================================================== */
+const STEPS = [
+ { id:"s1", nav:"Cấp nguồn", title:"Vừa cấp nguồn, chưa có WiFi nào",
+   desc:"NVS và <code>secrets.h</code> đều để trống SSID nên <code>netLoop()</code> gọi <code>portalStart()</code>: thiết bị phát WiFi riêng và OLED chuyển sang màn “CAI WIFI”, ưu tiên hơn mọi trang khác.",
+   build(b){
+     const c1 = el("div","col");
+     c1.append(oledBox(OLED_PORTAL, "Màn OLED khi portal bật (nhánh <code>portalActive()</code> trong <code>draw()</code>). Không có dấu tiếng Việt vì font 6x10."));
+     c1.append(el("p","sub","Màn chào lúc khởi động (<code>uiBegin()</code>, chỉ chớp rất ngắn)"));
+     c1.append(oledBox(OLED_SPLASH, null, {hline:false}));
+     const c2 = el("div","col");
+     c2.append(termBox([...BANNER, ...HELP, {c:"loop(): netLoop() thấy chưa có SSID → portalStart()"}, PORTAL_ON], "Serial Monitor · lúc bật nguồn"));
+     c2.append(el("div","note","Dòng <code>[id] …</code> ghi <code>(secrets.h)</code> vì NVS chưa có <code>code/secret</code>. Chưa có SSID nên <b>không</b> in <code>[net] ket noi WiFi</code>."));
+     b.append(c1,c2);
+   }},
+ { id:"s2", nav:"Nối WiFi thiết bị", title:"Điện thoại: chọn WiFi “"+AP_NAME+"” và nhập mật khẩu",
+   desc:"Thiết bị phát WiFi WPA2 tên <b>"+AP_NAME+"</b>, mật khẩu mặc định <b>"+AP_PASS+"</b> (<code>PORTAL_AP_PASS</code>). Giao diện này là của hệ điều hành điện thoại, vẽ lại để minh họa.",
+   build(b){
+     const list = el("div","phone");
+     list.append(el("div","sb","<span>9:41</span><span>87%</span>"));
+     const os = el("div","os");
+     os.innerHTML =
+       '<h3>WiFi</h3><div class="sw"><span>Dùng WiFi</span><u></u></div>'+
+       '<div class="grp">Mạng khả dụng</div>'+
+       '<div class="net me"><div class="ic"></div><div><b>'+esc(AP_NAME)+'</b><span>Có bảo mật (WPA/WPA2)</span></div></div>'+
+       NETS.map(([s])=>'<div class="net"><div class="ic"></div><div><b>'+esc(s)+'</b><span>Có bảo mật</span></div></div>').join("");
+     list.append(os);
+     const dlg = el("div","phone");
+     dlg.append(el("div","sb","<span>9:41</span><span>87%</span>"));
+     const os2 = el("div","os");
+     os2.innerHTML = os.innerHTML +
+       '<div class="dim"></div><div class="dlg"><h4>'+esc(AP_NAME)+'</h4>'+
+       '<div class="f"><small>Mật khẩu</small>'+esc(AP_PASS)+'</div>'+
+       '<div class="ck">☑ Hiện mật khẩu</div><div class="bt"><span>Hủy</span><span>Kết nối</span></div></div>';
+     dlg.append(os2);
+     b.append(phoneBox(list,"Danh sách WiFi trên điện thoại có “"+AP_NAME+"”."),
+              phoneBox(dlg,"Hộp nhập mật khẩu: <b>"+AP_PASS+"</b>."));
+     const c = el("div","col");
+     c.append(el("div","note","Sau khi nối, hệ điều hành dò “có Internet không”. DNS của thiết bị trả <b>mọi tên miền</b> về <code>192.168.4.1</code> và <code>handleNotFound()</code> chuyển hướng về <code>/</code>, nên điện thoại tự mở trang cài đặt. Nếu không tự mở, vào <code>http://192.168.4.1</code> (đúng dòng cuối OLED)."));
+     b.append(c);
+   }},
+ { id:"s3", nav:"Form trống", title:"Trang cài đặt mở trên điện thoại — form trống",
+   desc:"Trang “Cài WiFi cho "+IDENT.code+"” gồm ô tên WiFi (có gợi ý mạng quét được qua <code>&lt;datalist&gt;</code>), ô mật khẩu và ô MQTT broker đã điền sẵn <code>"+IDENT.mqttHost+"</code> từ <code>ident.mqttHost</code>.",
+   build(b){
+     b.append(phoneBox(phoneWeb(sendForm("",false),"192.168.4.1/","Cai WiFi"),"HTML/CSS lấy nguyên từ <code>PAGE_HEAD</code> + <code>sendForm()</code>."),
+              phoneBox(phoneWeb(simPopup(sendForm("",false)),"192.168.4.1/","Cai WiFi"),"Chạm vào ô “Tên WiFi (2,4 GHz)”: trình duyệt xổ gợi ý từ <code>&lt;datalist&gt;</code> (popup này do mình vẽ lại; kiểu dáng thật tùy trình duyệt)."));
+     const c = el("div","col");
+     c.append(el("div","note","Danh sách lấy từ <code>WiFi.scanComplete()</code>; nếu chưa quét xong thì danh sách rỗng, đợi vài giây rồi bấm “Quét lại WiFi xung quanh” (<code>/rescan</code>). Chữ “WiFi” ở tiêu đề tab là <code>&lt;title&gt;Cai WiFi&lt;/title&gt;</code>."));
+     b.append(c);
+   }},
+ { id:"s4", nav:"Đã điền", title:"Form đã điền ví dụ",
+   desc:"WiFi “"+TYPED_SSID+"”, mật khẩu ẩn (<code>type=password</code>), MQTT "+IDENT.mqttHost+". Bấm “Lưu và kết nối” sẽ gửi POST tới <code>/save</code>.",
+   build(b){
+     b.append(phoneBox(phoneWeb(simFill(sendForm("",false),TYPED_SSID,"matkhau123"),"192.168.4.1/","Cai WiFi"),"Ô tên và mật khẩu được điền sẵn bằng code minh họa (không phải code thiết bị)."));
+     const c = el("div","col");
+     c.append(el("div","note","Giới hạn trong HTML: tên tối đa 32 ký tự và <b>bắt buộc</b> (<code>required</code>), mật khẩu tối đa 64, MQTT tối đa 39. Mật khẩu có thể để trống (mạng WiFi mở); nếu có thì phải từ 8 đến 64 ký tự."));
+     b.append(c);
+   }},
+ { id:"s5", nav:"Lỗi nhập", title:"Các trạng thái lỗi từ handleSave()",
+   desc:"Lỗi được kiểm tra phía thiết bị; trang trả về là form kèm dòng chữ đỏ (<code>class=err</code>). Mã HTTP 400, riêng lỗi ghi NVS là 500. Lưu ý: form được dựng lại, ô tên/mật khẩu trống và MQTT về giá trị mặc định.",
+   build(b){
+     const items = [
+       [ERR.ssid, "HTTP 400 — <code>ssid</code> sau <code>trim()</code> rỗng hoặc dài hơn 32. Với ô trống thật, thuộc tính <code>required</code> chặn ngay trên trình duyệt; thông báo này hiện khi chỉ nhập dấu cách."],
+       [ERR.pass, "HTTP 400 — mật khẩu có nhưng dưới 8 ký tự (hoặc trên 64)."],
+       [ERR.host, "HTTP 400 — địa chỉ MQTT có dấu cách hoặc dài hơn 39 ký tự."],
+       [ERR.nvs,  "HTTP 500 — <code>identitySetWifi()</code> trả về false."],
+     ];
+     const g = el("div","body");
+     for(const [msg,cap] of items) g.append(phoneBox(phoneWeb(sendForm(msg,true),"192.168.4.1/save","Cai WiFi"),cap));
+     b.append(g);
+   }},
+ { id:"s6", nav:"Đã lưu", title:"Trang “Đã lưu” và log Serial",
+   desc:"Hợp lệ thì lưu SSID, mật khẩu, MQTT host vào NVS, trả trang “Đã lưu”, rồi sau 2 giây (<code>RESTART_DELAY_MS</code>) tắt relay và khởi động lại.",
+   build(b){
+     b.append(phoneBox(phoneWeb(savedPage(TYPED_SSID),"192.168.4.1/save","Cai WiFi"),"Trang trả về sau POST <code>/save</code> thành công."));
+     const c = el("div","col");
+     c.append(termBox([
+       {t:"[portal] da luu WiFi '"+TYPED_SSID+"', khoi dong lai", s:"portal.cpp:114"},
+       {c:"~2 s sau: portalLoop() trả true → controlAllOff(), ESP.restart() (không in dòng log riêng)"},
+     ]));
+     c.append(el("div","note","Trong lúc đó OLED vẫn hiện màn “CAI WIFI” như bước 1 cho đến khi chip khởi động lại."));
+     b.append(c);
+   }},
+ { id:"s7", nav:"Khởi động lại", title:"Sau khi khởi động lại: nối WiFi rồi MQTT",
+   desc:"Lần này NVS đã có SSID nên <code>netBegin()</code> nối WiFi ngay. Nối được thì NTP chạy và <code>netLoop()</code> nối MQTT. Trang mạng của OLED (trang 3/3) hiện tình trạng.",
+   build(b){
+     const c1 = el("div","col");
+     c1.append(oledBox(OLED_NET_OK, "<code>drawNetwork()</code> khi WiFi và MQTT đã nối. Mặc định OLED mở trang 1/3 (cảm biến); bấm <code>#</code> hai lần để sang trang 3/3."));
+     const c2 = el("div","col");
+     c2.append(termBox([
+       ...BANNER,
+       NET_WIFI(TYPED_SSID),
+       ...HELP,
+       {c:"[sensor] …, log định kỳ mỗi 10 s — lược bớt"},
+       {t:"[net] WiFi OK, IP "+IP_STA+", RSSI "+RSSI, s:"net.cpp:92"},
+       NET_MQTT,
+       {t:"[net] MQTT OK", s:"net.cpp:64"},
+     ], "Serial Monitor · sau khi khởi động lại"));
+     b.append(c1,c2);
+   }},
+ { id:"s8", nav:"Lỗi thường gặp", title:"Trường hợp lỗi thường gặp",
+   desc:"(a) WiFi không nối được (sai mật khẩu, mạng xa/5 GHz) → thử lại với backoff rồi tự bật lại portal để nhập lại. (b) WiFi nối được nhưng MQTT bị từ chối với state=4 hoặc 5.",
+   build(b){
+     const wrap = el("div","col");
+     wrap.append(el("p","sub","(a) WiFi không nối được → tự bật lại portal"));
+     const a = el("div","body");
+     const a1 = el("div","col");
+     a1.append(oledBox(OLED_NET_WAIT,"Trang 3/3 trong lúc đang thử nối: header thêm “(mat mang)”."));
+     a1.append(el("p","sub","Sau 5 lần thất bại (~1 phút) màn đổi sang cài WiFi"));
+     a1.append(oledBox(OLED_PORTAL,"Màn “CAI WIFI” ưu tiên hơn các trang khác (cùng bố cục bước 1)."));
+     const a2 = el("div","col");
+     a2.append(termBox([
+       NET_WIFI(TYPED_SSID),
+       {t:"[net] WiFi chua duoc, thu lai sau 1s", s:"net.cpp:129"},
+       NET_WIFI(TYPED_SSID),
+       {t:"[net] WiFi chua duoc, thu lai sau 2s", s:"net.cpp:129"},
+       NET_WIFI(TYPED_SSID),
+       {t:"[net] WiFi chua duoc, thu lai sau 4s", s:"net.cpp:129"},
+       NET_WIFI(TYPED_SSID),
+       {t:"[net] WiFi chua duoc, thu lai sau 8s", s:"net.cpp:129"},
+       NET_WIFI(TYPED_SSID),
+       {t:"[net] WiFi chua duoc, thu lai sau 16s", s:"net.cpp:129"},
+       {c:"lần thất bại thứ 5 (PORTAL_AFTER_FAILS) → portalStart()"},
+       PORTAL_ON,
+       {c:"5 phút sau, vì đã có SSID: portalStop() rồi thử nối lại"},
+       {t:"[portal] tat", s:"portal.cpp:157"},
+       NET_WIFI(TYPED_SSID),
+     ], "Serial Monitor · WiFi không nối được"));
+     a2.append(el("div","note","Mỗi lần thử chờ tối đa 10 s (<code>WIFI_ATTEMPT_MS</code>); thời gian chờ giữa các lần tăng 1→2→4→8→16→30 s. Trong lúc portal bật, thiết bị tạm dừng tự nối lại. Điện thoại nối lại vào “"+AP_NAME+"” và nhập lại như bước 2–4 (ô tên WiFi không được điền sẵn)."));
+     a.append(a1,a2);
+     wrap.append(a);
+
+     wrap.append(el("p","sub","(b) MQTT bị từ chối — state=4 hoặc state=5"));
+     const m = el("div","body");
+     const m1 = el("div","col");
+     m1.append(oledBox(OLED_NET_MQTT_FAIL,"WiFi đã nối nhưng “MQTT --”: header vẫn báo “(mat mang)” vì <code>mqttUp()</code> = false. Số <code>dem</code> là số bản ghi đang chờ gửi (ví dụ)."));
+     const m2 = el("div","col");
+     m2.append(termBox([
+       {t:"[net] WiFi OK, IP "+IP_STA+", RSSI "+RSSI, s:"net.cpp:92"},
+       NET_MQTT,
+       {t:"[net] MQTT that bai, state=4", s:"net.cpp:56"},
+       {c:"state=4: sai tài khoản (code/secret không khớp)"},
+       NET_MQTT,
+       {t:"[net] MQTT that bai, state=5", s:"net.cpp:56"},
+       {c:"state=5: không được phép (thiết bị bị khóa/thu hồi)"},
+       {c:"thử lại với backoff 1→2→4→8→16→30 s"},
+     ], "Serial Monitor · MQTT thất bại"));
+     m2.append(el("div","note","Hai mã này là <b>hai lần thử khác nhau</b>, thường chỉ gặp một trong hai. Theo comment trong <code>net.cpp</code>: 4 = sai tài khoản, 5 = không được phép (thiết bị bị khóa/thu hồi). Đây không phải lỗi WiFi nên portal <b>không</b> bật lại; cần sửa <code>code/secret</code> bằng lệnh Serial <code>set …</code> + <code>save</code>."));
+     m.append(m1,m2);
+     wrap.append(m);
+     b.append(wrap);
+   }},
+];
+
+/* =====================================================================
+   Dựng trang + timeline
+   ===================================================================== */
+const main = document.getElementById("main");
+const tl = document.getElementById("tl");
+STEPS.forEach((s,i) => {
+  const sec = el("section","step");
+  sec.id = s.id;
+  sec.append(el("header","", '<div class="badge">'+(i+1)+'</div><div><h2>'+s.title+'</h2><p>'+s.desc+'</p></div>'));
+  const body = el("div","body");
+  s.build(body);
+  sec.append(body);
+  main.append(sec);
+  const li = el("li","");
+  li.innerHTML = '<a href="#'+s.id+'" data-id="'+s.id+'"><i>'+(i+1)+'</i>'+s.nav+'</a>';
+  tl.append(li);
+});
+const links = [...tl.querySelectorAll("a")];
+function setOn(id){ links.forEach(a => a.classList.toggle("on", a.dataset.id===id)); const a=links.find(x=>x.dataset.id===id); if(a) a.scrollIntoView({block:"nearest",inline:"center"}); }
+setOn("s1");
+const io = new IntersectionObserver(es => { for(const e of es) if(e.isIntersecting) setOn(e.target.id); }, {rootMargin:"-30% 0px -60% 0px"});
+document.querySelectorAll(".step").forEach(s => io.observe(s));
+</script>
+</body>
+</html>

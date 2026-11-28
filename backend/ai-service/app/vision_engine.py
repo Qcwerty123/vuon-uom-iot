@@ -57,7 +57,15 @@ OUTLINE_PROMPT = (
     "leaves, or too dark or blurry to judge. Do NOT call a leaf diseased just because it is shaded, cut off or covered.\n"
     "- polygon: 6 to 9 [x, y] points, integers 0..1000 (fraction of image width/height x1000), following the visible "
     "edge of the leaf in order.\n"
-    "Skip tiny leaves (under about 1% of the image). If there is no plant in the photo return an empty list. "
+    "Skip tiny leaves (under about 1% of the image). If there is no plant in the photo return an empty list.\n"
+    "ONLY outline real living plant leaves. NEVER outline: soil or potting mix (even if damp, dark, greenish or "
+    "mossy), the tray, box or container (its walls, rim, edges and corners, whatever its colour), plant labels, "
+    "pipes, wires, the floor, wall, shadows, water drops, reflections, or any non-plant object. A leaf has a visible "
+    "leaf blade with veins or a clear leaf-shaped edge; a flat patch of soil or a straight, rigid container edge is "
+    "not a leaf.\n"
+    "Each polygon must hug the leaf itself and stay inside the leaf; do not extend it over soil, the container or "
+    "the background. If you are not sure that something is a leaf, leave it out. Prefer fewer, certain leaves over "
+    "many doubtful ones.\n"
     'Reply with JSON only: {"leaves":[{"label":"HEALTHY","confidence":0.9,"complete":true,"polygon":[[x,y],...]}]}'
 )
 MAX_LEAVES = 30
