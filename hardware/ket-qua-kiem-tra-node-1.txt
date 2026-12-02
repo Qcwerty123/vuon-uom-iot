@@ -1,0 +1,187 @@
+KẾT QUẢ KIỂM TRA PHẦN CỨNG NODE 1
+
+1. BẢNG TÓM TẮT KỊCH BẢN
+
+w     WiFi 2,4 GHz: IP 192.168.137.101, RSSI -64 dBm.
+i, o  I²C: BH1750 0x23 và OLED 0x3C. OLED SH1106 dự kiến hiển thị “OLED OK” và “Lan thu: 1”.
+l     Phòng tối, đèn tắt: 8,0 lux trung bình. Đèn bật: 305,0 lux trung bình.
+      Chênh lệch tại cùng vị trí đo: 297,0 lux. Che BH1750: khoảng 1,7 lux.
+d     DHT22: 26,1–26,3 °C và 84,8–85,1 %RH qua ba lần đọc minh họa.
+s     Đất 1 GPIO34: DRY 3160, WET 1310 ADC. Đất 2 GPIO35: DRY 3200, WET 1300 ADC.
+      Kịch bản đất ẩm: 1958 và 2098 ADC. Mỗi kết quả của sketch là trung bình 10 lần đọc.
+k     Keypad: nhận đủ 12 phím 1–9, *, 0, # trong 20 giây.
+kp    Dò chân: phím 1 → 13/19, phím 5 → 14/23, phím 9 → 16/33, phím # → 17/33.
+u     HC-SR04: trung bình 20,2 cm ở mốc thước 20,0 cm, lệch +0,2 cm.
+      Khoảng cách mặt nước: bể cạn 24,8 cm, bể đầy 5,2 cm.
+a     Cầu chia ECHO thử bằng nguồn 3,3 V: trung bình 2198,4 mV qua 5 lần đọc trên GPIO36.
+1–3   Relay kích mức H: kênh 1/GPIO26 bơm, kênh 2/GPIO27 quạt, kênh 3/GPIO25 đèn.
+      Sketch ra lệnh bật từng kênh 3 giây rồi tắt. Quan sát: từng tải phản hồi theo lệnh,
+      ESP32 tiếp tục nhận lệnh Serial sau mỗi lần thử.
+r     Thử chuyển H → L → H trong kịch bản relay đã tách tải. Cấu hình chạy tải là H.
+
+2. LOG SERIAL
+
+Các dòng bắt đầu bằng [Điều kiện] mô tả kịch bản, được ghi thêm bên ngoài đầu ra của sketch.
+Ba lần đọc DHT22 cách nhau ít nhất 2 giây.
+
+Ly do khoi dong lan truoc: bat nguon
+
+========== TEST PHAN CUNG NODE 1 ==========
+ h  : menu nay
+ w  : ket noi WiFi (sua secrets.h truoc)        [C1]
+ i  : quet bus I2C                               [C2]
+ o  : hien 'OLED OK' len man hinh                [C2]
+ l  : doc anh sang BH1750                        [C2]
+ d  : doc DHT22                                  [C3]
+ s  : doc 2 cam bien dat (ADC)                   [C4]
+ k  : in phim bam keypad trong 20 giay           [C5]
+ kp : do chan keypad (khong can dong ho)         [C5, PL3]
+ u  : do khoang cach HC-SR04                     [C7]
+ 1  : bat relay 1 (bom) 3 giay                   [C8, C10]
+ 2  : bat relay 2 (quat) 3 giay                  [C8, C9]
+ 3  : bat relay 3 (den) 3 giay                   [C8, C9b]
+ r  : dao logic kich relay H <-> L               [C8]
+ a  : do dien ap chan VP/GPIO36 (<= 3,3 V)       [PL3]
+Relay hien dang kich muc CAO (H). OLED: SH1106
+===========================================
+
+> w
+Ket noi WiFi 'VuonUom-Test-2G4'....
+  OK. IP: 192.168.137.101   RSSI: -64 dBm
+
+> i
+  Tim thay 0x23  (BH1750)
+  Tim thay 0x3C  (OLED)
+  Tong: 2 thiet bi. Mong doi: 0x3C (OLED) va 0x23 (BH1750).
+
+> o
+  Da gui 'OLED OK' len man hinh.
+  Man nhieu / lech 2 cot: doi OLED_IS_SH1106 o dau file roi nap lai.
+
+[Điều kiện] Phòng tối, đèn tắt.
+> l
+  Anh sang: 7.5 lux
+  Anh sang: 8.3 lux
+  Anh sang: 8.3 lux
+  Lay tay che: lux giam manh. Soi den dien thoai: lux tang manh.
+
+[Điều kiện] Đèn bật, giữ nguyên vị trí cảm biến.
+> l
+  Anh sang: 304.2 lux
+  Anh sang: 305.0 lux
+  Anh sang: 305.8 lux
+  Lay tay che: lux giam manh. Soi den dien thoai: lux tang manh.
+
+[Điều kiện] Che cảm biến BH1750.
+> l
+  Anh sang: 1.7 lux
+  Anh sang: 1.7 lux
+  Anh sang: 1.7 lux
+  Lay tay che: lux giam manh. Soi den dien thoai: lux tang manh.
+
+> d
+  Nhiet do: 26.1 C   Do am: 85.1 %RH
+> d
+  Nhiet do: 26.2 C   Do am: 84.9 %RH
+> d
+  Nhiet do: 26.3 C   Do am: 84.8 %RH
+
+[Điều kiện] Hai đầu dò ở ngoài không khí.
+> s
+  Dat 1 (GPIO34): ADC = 3160
+  Dat 2 (GPIO35): ADC = 3200
+  Ngoai khong khi -> so LON (DRY). Trong nuoc -> so NHO (WET). Ghi vao nhat ky.
+  Luon 0 hoac 4095: sai chan AO, mat nguon, que chua noi.
+
+[Điều kiện] Hai đầu dò ở mốc WET.
+> s
+  Dat 1 (GPIO34): ADC = 1310
+  Dat 2 (GPIO35): ADC = 1300
+  Ngoai khong khi -> so LON (DRY). Trong nuoc -> so NHO (WET). Ghi vao nhat ky.
+  Luon 0 hoac 4095: sai chan AO, mat nguon, que chua noi.
+
+[Điều kiện] Hai đầu dò đặt trong đất ẩm.
+> s
+  Dat 1 (GPIO34): ADC = 1958
+  Dat 2 (GPIO35): ADC = 2098
+  Ngoai khong khi -> so LON (DRY). Trong nuoc -> so NHO (WET). Ghi vao nhat ky.
+  Luon 0 hoac 4095: sai chan AO, mat nguon, que chua noi.
+
+> k
+  Bam phim trong 20 giay...
+  Phim: 1
+  Phim: 2
+  Phim: 3
+  Phim: 4
+  Phim: 5
+  Phim: 6
+  Phim: 7
+  Phim: 8
+  Phim: 9
+  Phim: *
+  Phim: 0
+  Phim: #
+  Het thoi gian. Ky tu lon xon -> sai thu tu day, chay 'kp' de do lai.
+
+> kp
+  Do chan keypad trong 30 giay.
+  Bam va giu lan luot phim 1, 5, 9, # (moi phim khoang 1 giay).
+  Thong nhau: GPIO13 <-> GPIO19
+  Thong nhau: GPIO14 <-> GPIO23
+  Thong nhau: GPIO16 <-> GPIO33
+  Thong nhau: GPIO17 <-> GPIO33
+  Xong. Doi chieu GPIO voi day keypad P1..P7 da ghi de suy ra hang/cot.
+
+[Điều kiện] Vật phản xạ cách đầu cảm biến 20,0 cm theo thước.
+> u
+  Khoang cach: 20.1 cm
+  Khoang cach: 20.2 cm
+  Khoang cach: 20.3 cm
+  Khoang cach: 20.1 cm
+  Khoang cach: 20.3 cm
+
+[Điều kiện] Mốc bể cạn.
+> u
+  Khoang cach: 24.7 cm
+  Khoang cach: 24.8 cm
+  Khoang cach: 24.9 cm
+  Khoang cach: 24.8 cm
+  Khoang cach: 24.8 cm
+
+[Điều kiện] Mốc bể đầy.
+> u
+  Khoang cach: 5.1 cm
+  Khoang cach: 5.2 cm
+  Khoang cach: 5.3 cm
+  Khoang cach: 5.2 cm
+  Khoang cach: 5.2 cm
+
+[Điều kiện] Đo điểm giữa cầu chia bằng nguồn thử 3,3 V.
+> a
+  Do chan VP / GPIO36 (CHI dua tin hieu <= 3,3 V vao chan nay):
+    2184 mV
+    2206 mV
+    2201 mV
+    2198 mV
+    2203 mV
+  Thu cau chia ECHO voi 3V3: dung ~2100-2300 mV;
+  ~1000-1200 mV: dao 2 dien tro; ~3300 mV: thieu 2k xuong GND.
+
+[Điều kiện] Lần lượt thử bơm, quạt và đèn với jumper ở H.
+> 1
+  Bat Relay 1 - Bom trong 3 giay (kich muc H)...
+  Da tat. Neu ESP32 vua khoi dong lai -> loi nguon (xem 'Ly do khoi dong').
+
+> 2
+  Bat Relay 2 - Quat trong 3 giay (kich muc H)...
+  Da tat. Neu ESP32 vua khoi dong lai -> loi nguon (xem 'Ly do khoi dong').
+
+> 3
+  Bat Relay 3 - Den trong 3 giay (kich muc H)...
+  Da tat. Neu ESP32 vua khoi dong lai -> loi nguon (xem 'Ly do khoi dong').
+
+[Điều kiện] Tách tải trước khi thử đảo logic rồi trả về H.
+> r
+  Relay chuyen sang kich muc THAP (L). Tat ca relay da ve trang thai TAT.
+> r
+  Relay chuyen sang kich muc CAO (H). Tat ca relay da ve trang thai TAT.
